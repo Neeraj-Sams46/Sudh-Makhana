@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="120" y1="50" x2="1050" y2="810" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7F2E8"/>
+      <stop offset="1" stop-color="#E6D8C0"/>
+    </linearGradient>
+    <linearGradient id="bowl" x1="280" y1="470" x2="960" y2="810" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#815F3D"/>
+      <stop offset=".48" stop-color="#493A2A"/>
+      <stop offset="1" stop-color="#244B35"/>
+    </linearGradient>
+    <radialGradient id="seed" cx="0" cy="0" r="1" gradientTransform="matrix(24 18 -17 23 0 0)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFDF7"/>
+      <stop offset=".7" stop-color="#F4EAD6"/>
+      <stop offset="1" stop-color="#D8C5A3"/>
+    </radialGradient>
+    <filter id="shadow" x="170" y="350" width="870" height="510" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+    <g id="makhana">
+      <path d="M-25 1c-6-10 2-23 13-21 5-9 20-6 21 5 12 0 17 14 8 21 4 11-8 21-18 15-9 8-24 0-21-11-8-1-11-7-3-9Z" fill="url(#seed)" stroke="#D8C5A3" stroke-width="2"/>
+      <path d="M-4-10c4 3 6 8 5 13" stroke="#D8C5A3" stroke-linecap="round" stroke-width="2"/>
+    </g>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h1200v860H0z"/>
+  <circle cx="965" cy="180" r="180" fill="#C69B52" fill-opacity=".12"/>
+  <circle cx="150" cy="700" r="210" fill="#244B35" fill-opacity=".06"/>
+  <path d="M0 728c189-54 323-39 494 16 232 75 440 89 706 0v116H0V728Z" fill="#D9C8AA" fill-opacity=".38"/>
+  <ellipse cx="610" cy="702" rx="395" ry="78" fill="#493A2A" fill-opacity=".22" filter="url(#shadow)"/>
+  <path d="M255 473c37 212 156 322 355 322 201 0 327-110 367-322H255Z" fill="url(#bowl)"/>
+  <path d="M222 458c0-93 174-169 389-169s389 76 389 169-174 169-389 169-389-76-389-169Z" fill="#244B35"/>
+  <path d="M250 456c0-77 162-139 361-139s361 62 361 139-162 139-361 139-361-62-361-139Z" fill="#C69B52" fill-opacity=".48"/>
+  <path d="M267 450c0-69 154-125 344-125s344 56 344 125-154 125-344 125-344-56-344-125Z" fill="#F4EAD6"/>
+  <g>
+    <use href="#makhana" transform="translate(367 416) rotate(-17) scale(1.05)"/>
+    <use href="#makhana" transform="translate(449 376) rotate(21) scale(1.18)"/>
+    <use href="#makhana" transform="translate(532 423) rotate(-8) scale(1.08)"/>
+    <use href="#makhana" transform="translate(628 378) rotate(14) scale(1.17)"/>
+    <use href="#makhana" transform="translate(724 423) rotate(-28) scale(1.15)"/>
+    <use href="#makhana" transform="translate(814 389) rotate(11) scale(1.05)"/>
+    <use href="#makhana" transform="translate(343 488) rotate(19) scale(1.11)"/>
+    <use href="#makhana" transform="translate(431 471) rotate(-12) scale(1.2)"/>
+    <use href="#makhana" transform="translate(524 503) rotate(27) scale(1.08)"/>
+    <use href="#makhana" transform="translate(619 466) rotate(-19) scale(1.2)"/>
+    <use href="#makhana" transform="translate(712 500) rotate(10) scale(1.14)"/>
+    <use href="#makhana" transform="translate(802 474) rotate(-7) scale(1.11)"/>
+  </g>
+  <path d="M262 454c21 75 159 131 347 131s326-56 347-131" stroke="#FFF8E9" stroke-opacity=".62" stroke-width="5"/>
+  <path d="M128 238c26-20 55-20 84 1m-56-27c22-5 41 2 57 21m817 44c-25-20-54-20-83 1m54-27c-22-5-41 2-57 21" stroke="#244B35" stroke-opacity=".35" stroke-linecap="round" stroke-width="4"/>
+  <circle cx="170" cy="318" r="5" fill="#C69B52"/>
+  <circle cx="1013" cy="367" r="7" fill="#C69B52"/>
+</svg>

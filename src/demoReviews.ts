@@ -1,0 +1,58 @@
+import type { ProductReview } from './products'
+
+export const DEMO_REVIEWS: ProductReview[] = [
+  {
+    productId: 'demo',
+    author: 'Aarav Mehta',
+    location: 'Jaipur, Rajasthan',
+    rating: 5,
+    title: 'A lovely everyday snack',
+    quote: 'Light, crisp, and nicely seasoned. I like keeping a pouch nearby for an afternoon snack.',
+    date: 'Dec 2, 2026',
+  },
+  {
+    productId: 'demo',
+    author: 'Priya Nair',
+    location: 'Kochi, Kerala',
+    rating: 4,
+    title: 'Crispy and satisfying',
+    quote: 'The crunch is great and the flavor is balanced. A nice change from my usual snack.',
+    date: 'Nov 26, 2026',
+  },
+  {
+    productId: 'demo',
+    author: 'Kabir Sharma',
+    location: 'Chandigarh, Punjab',
+    rating: 5,
+    title: 'My new tea-time favorite',
+    quote: 'Enjoyed these with my evening chai. They taste fresh and are easy to share with family.',
+    date: 'Nov 19, 2026',
+  },
+  {
+    productId: 'demo',
+    author: 'Ananya Iyer',
+    location: 'Mysuru, Karnataka',
+    rating: 4,
+    title: 'A light, flavorful bite',
+    quote: 'Pleasant seasoning and a delicate crunch. I would happily try another flavor next time.',
+    date: 'Nov 12, 2026',
+  },
+  {
+    productId: 'demo',
+    author: 'Rohan Das',
+    location: 'Kolkata, West Bengal',
+    rating: 5,
+    title: 'Easy to enjoy anytime',
+    quote: 'The makhana are crisp without feeling too heavy. The resealable pouch is handy too.',
+    date: 'Nov 5, 2026',
+  },
+  {
+    productId: 'demo',
+    author: 'Meera Kulkarni',
+    location: 'Pune, Maharashtra',
+    rating: 4,
+    title: 'A tasty snack option',
+    quote: 'Good texture and a gentle flavor that does not overpower. Nice to have around at work.',
+    date: 'Oct 29, 2026',
+  },
+]

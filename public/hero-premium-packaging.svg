@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="142" y1="66" x2="1034" y2="810" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#244B35"/>
+      <stop offset="1" stop-color="#132E21"/>
+    </linearGradient>
+    <linearGradient id="pouch" x1="436" y1="160" x2="782" y2="772" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFDF7"/>
+      <stop offset="1" stop-color="#E9DEC9"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="488" y1="388" x2="725" y2="588" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D9B56F"/>
+      <stop offset="1" stop-color="#B9863B"/>
+    </linearGradient>
+    <filter id="shadow" x="333" y="145" width="535" height="730" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <g id="seed">
+      <path d="M-19 0c-5-7 1-16 9-14 4-7 14-4 15 4 9 0 12 10 6 15 3 8-6 14-14 10-7 6-17 0-15-8-6-1-8-5-1-7Z" fill="#F7F2E8" stroke="#C69B52" stroke-width="1.6"/>
+    </g>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h1200v860H0z"/>
+  <circle cx="174" cy="157" r="220" fill="#C69B52" fill-opacity=".08"/>
+  <circle cx="1043" cy="700" r="260" fill="#F7F2E8" fill-opacity=".04"/>
+  <path d="M0 682c221-80 373-64 588-4 228 63 391 51 612-18v200H0V682Z" fill="#0E261B" fill-opacity=".46"/>
+  <ellipse cx="600" cy="760" rx="215" ry="48" fill="#08190F" fill-opacity=".56" filter="url(#shadow)"/>
+  <path d="m423 213 39-48h276l39 48 48 482c3 28-17 50-45 50H420c-28 0-48-22-45-50l48-482Z" fill="url(#pouch)" stroke="#C69B52" stroke-width="3"/>
+  <path d="M462 165h276l-16 75H478l-16-75Z" fill="#244B35"/>
+  <path d="M478 240h244" stroke="#C69B52" stroke-width="2"/>
+  <path d="m488 302 22-26h180l22 26v272H488V302Z" fill="#244B35"/>
+  <path d="M511 340c25-25 43-38 89-38 48 0 69 14 99 40" stroke="#C69B52" stroke-width="2"/>
+  <text x="600" y="390" fill="#F7F2E8" text-anchor="middle" font-family="Georgia,serif" font-size="29" letter-spacing="2">SUDH</text>
+  <text x="600" y="421" fill="#D8B66D" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" letter-spacing="4">MAKHANA</text>
+  <circle cx="600" cy="482" r="41" fill="#F7F2E8" fill-opacity=".1" stroke="#C69B52" stroke-width="1.5"/>
+  <g transform="translate(600 482)">
+    <use href="#seed" transform="translate(0 -14) rotate(-12)"/>
+    <use href="#seed" transform="translate(-16 4) rotate(-25) scale(.9)"/>
+    <use href="#seed" transform="translate(15 5) rotate(19) scale(.92)"/>
+  </g>
+  <path d="M534 540h132" stroke="#C69B52" stroke-opacity=".72"/>
+  <text x="600" y="561" fill="#F7F2E8" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" letter-spacing="3">A MINDFUL CRUNCH</text>
+  <g fill="#C69B52" fill-opacity=".85">
+    <circle cx="263" cy="570" r="4"/><circle cx="917" cy="280" r="5"/><circle cx="975" cy="564" r="3"/>
+  </g>
+  <g stroke="#D9BD81" stroke-opacity=".55" stroke-linecap="round" stroke-width="3">
+    <path d="M218 468c29-42 61-56 98-51m-73 74c28-31 56-41 91-35"/>
+    <path d="M885 670c-25-42-55-57-92-54m71 76c-27-32-53-43-88-39"/>
+  </g>
+</svg>

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" fill="none">
+  <defs>
+    <linearGradient id="background" x1="80" y1="50" x2="820" y2="850" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F6EDE3"/>
+      <stop offset="1" stop-color="#D8BDA8"/>
+    </linearGradient>
+    <linearGradient id="bowl" x1="240" y1="470" x2="700" y2="790" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#75513E"/>
+      <stop offset="1" stop-color="#493A2A"/>
+    </linearGradient>
+    <radialGradient id="puff" cx="0" cy="0" r="1" gradientTransform="matrix(24 20 -18 22 0 0)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D9B99D"/>
+      <stop offset=".68" stop-color="#A97E60"/>
+      <stop offset="1" stop-color="#704B38"/>
+    </radialGradient>
+    <filter id="shadow" x="170" y="350" width="570" height="500" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="25"/>
+    </filter>
+    <g id="seed">
+      <path d="M-25 1c-6-10 2-23 13-21 5-9 20-6 21 5 12 0 17 14 8 21 4 11-8 21-18 15-9 8-24 0-21-11-8-1-11-7-3-9Z" fill="url(#puff)" stroke="#75543E" stroke-width="2"/>
+      <path d="M-4-10c4 3 6 8 5 13" stroke="#E3C8AD" stroke-opacity=".68" stroke-linecap="round" stroke-width="2"/>
+    </g>
+  </defs>
+  <path fill="url(#background)" d="M0 0h900v900H0z"/>
+  <circle cx="722" cy="173" r="177" fill="#C69B52" fill-opacity=".14"/>
+  <circle cx="150" cy="668" r="180" fill="#244B35" fill-opacity=".06"/>
+  <path d="M0 724c194-61 332-44 477 11 163 62 281 75 423 19v146H0V724Z" fill="#B8967D" fill-opacity=".34"/>
+  <ellipse cx="451" cy="724" rx="283" ry="62" fill="#493A2A" fill-opacity=".22" filter="url(#shadow)"/>
+  <path d="M192 474c26 190 117 285 261 285s237-95 264-285H192Z" fill="url(#bowl)"/>
+  <ellipse cx="453" cy="464" rx="288" ry="132" fill="#493A2A"/>
+  <ellipse cx="453" cy="458" rx="258" ry="108" fill="#956C51"/>
+  <ellipse cx="453" cy="449" rx="235" ry="91" fill="#D3B59A"/>
+  <g>
+    <use href="#seed" transform="translate(282 426) rotate(-17) scale(1.05)"/>
+    <use href="#seed" transform="translate(359 393) rotate(21) scale(1.18)"/>
+    <use href="#seed" transform="translate(441 430) rotate(-8) scale(1.08)"/>
+    <use href="#seed" transform="translate(528 390) rotate(14) scale(1.17)"/>
+    <use href="#seed" transform="translate(613 424) rotate(-28) scale(1.15)"/>
+    <use href="#seed" transform="translate(683 399) rotate(11) scale(1.05)"/>
+    <use href="#seed" transform="translate(321 492) rotate(19) scale(1.11)"/>
+    <use href="#seed" transform="translate(407 472) rotate(-12) scale(1.2)"/>
+    <use href="#seed" transform="translate(500 498) rotate(27) scale(1.08)"/>
+    <use href="#seed" transform="translate(586 469) rotate(-19) scale(1.2)"/>
+    <use href="#seed" transform="translate(650 490) rotate(10) scale(1.14)"/>
+  </g>
+  <g fill="#5A3929" fill-opacity=".8">
+    <circle cx="303" cy="385" r="7"/><circle cx="383" cy="442" r="6"/><circle cx="478" cy="380" r="7"/>
+    <circle cx="564" cy="444" r="6"/><circle cx="635" cy="377" r="5"/><circle cx="361" cy="518" r="6"/>
+    <circle cx="535" cy="521" r="7"/><circle cx="602" cy="500" r="5"/>
+  </g>
+  <g fill="#EAD7C1" fill-opacity=".8">
+    <circle cx="340" cy="414" r="3"/><circle cx="453" cy="466" r="3"/><circle cx="612" cy="413" r="3"/>
+    <circle cx="419" cy="520" r="3"/><circle cx="554" cy="385" r="3"/>
+  </g>
+  <path d="M194 462c18 65 122 112 259 112s241-47 259-112" stroke="#FFF8E9" stroke-opacity=".6" stroke-width="5"/>
+  <path d="M115 260c31-28 68-30 105-7m-77-37c28-9 54-2 76 21" stroke="#244B35" stroke-opacity=".35" stroke-linecap="round" stroke-width="4"/>
+  <circle cx="160" cy="336" r="6" fill="#C69B52"/>
+  <circle cx="750" cy="349" r="7" fill="#75513E"/>
+</svg>
