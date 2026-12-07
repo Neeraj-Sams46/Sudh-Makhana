@@ -9,6 +9,7 @@ import {
   bestSellerProducts, featuredProducts, newArrivalProducts, products,
   trendingProducts, type Product,
 } from './products'
+import { getProductById } from './productService'
 import { HeroCarousel } from './HeroCarousel'
 import { ReviewCarousel } from './ReviewCarousel'
 import { DEMO_REVIEWS } from './demoReviews'
@@ -230,6 +231,7 @@ function ProductCollection({
             selectedWeight={selectedWeights[product.id] ?? '500g'}
             wishlisted={wishlist.includes(product.id)}
             homepageCollection
+            ratingOverlay
             onWeightChange={onWeightChange}
             onAdd={onAdd}
             onBuyAt={onBuyAt}
@@ -414,6 +416,18 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (!cartOpen && !checkoutOpen) return
+    const rootOverflow = document.documentElement.style.overflow
+    const bodyOverflow = document.body.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.documentElement.style.overflow = rootOverflow
+      document.body.style.overflow = bodyOverflow
+    }
+  }, [cartOpen, checkoutOpen])
+
+  useEffect(() => {
     let warning = ''
     try {
       const cartValue = localStorage.getItem(CART_STORAGE_KEY)
@@ -574,7 +588,7 @@ function App() {
       detailProductId = '__invalid-product-id__'
     }
   }
-  const detailProduct = detailProductId ? products.find((product) => product.id === detailProductId) : undefined
+  const detailProduct = detailProductId ? getProductById(detailProductId) : undefined
   const isShopPage = currentPath === '/shop' || currentPath === '/shop/all'
   const initialShopCategory = new URLSearchParams(window.location.search).get('category') ?? undefined
   const selectWeight = (productId: string, weight: Weight) => {
@@ -745,7 +759,7 @@ function App() {
             ? <AllProductsPage search={search} onSearchChange={setSearch} onSearchSubmit={handleSearchSubmit} wishlist={wishlist} onAdd={addToCart} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} onBuyAt={buyAt} pageTitle="Search Results" pageDescription={search.trim() ? `Products matching “${search.trim()}”.` : 'Search by product, flavor, category, or description.'} />
           : detailProductId
             ? detailProduct
-              ? <ProductDetailsPage product={detailProduct} wishlist={wishlist} onAdd={addToCart} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} onNavigate={navigate} />
+              ? <ProductDetailsPage product={detailProduct} wishlist={wishlist} onAdd={addToCart} onBuyAt={buyAt} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} onNavigate={navigate} />
               : <section className="shop-empty-state product-not-found"><h1>We couldn't find that flavor.</h1><p>This product may have moved off our shelf.</p><button className="button button-green" onClick={() => navigate('/shop')}>Browse all products <ArrowRight size={16} /></button></section>
             : currentPath === '/about'
               ? <AboutPage navigate={navigate} />

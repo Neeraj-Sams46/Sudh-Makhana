@@ -54,10 +54,23 @@ export function CartPage(props: CartPageProps) {
                 : <span className="product-no-reviews">No reviews yet</span>}
             </div>
             <div className="cart-line-price"><span>{money(price)} each</span>{validCompareAt && <><span className="mrp-label">MRP <del>{money(validCompareAt)}</del></span><span className="product-savings">{discountPercent}% off · Save {money(savings)}</span></>}</div>
-            <label>Weight <select value={line.weight} onChange={(event) => onChangeWeight(line.productId, line.weight, event.target.value as Weight)}>{WEIGHTS.map((weight) => <option key={weight} value={weight}>{weight}</option>)}</select></label>
-            <div className="quantity-control"><button aria-label={`Decrease ${product.name} quantity`} onClick={() => onUpdateQuantity(line.productId, line.weight, -1)}><Minus size={14} /></button><span>{line.quantity}</span><button aria-label={`Increase ${product.name} quantity`} onClick={() => onUpdateQuantity(line.productId, line.weight, 1)}><Plus size={14} /></button></div>
+            <div className="cart-page-purchase-controls">
+              <label>Weight <select value={line.weight} onChange={(event) => onChangeWeight(line.productId, line.weight, event.target.value as Weight)}>{WEIGHTS.map((weight) => <option key={weight} value={weight}>{weight}</option>)}</select></label>
+              <div className="quantity-control" aria-label={`Quantity for ${product.name}`}>
+                <button type="button" aria-label={`Decrease ${product.name} quantity`} disabled={line.quantity <= 1} onClick={() => onUpdateQuantity(line.productId, line.weight, -1)}><Minus size={15} /></button>
+                <span aria-live="polite">{line.quantity}</span>
+                <button type="button" aria-label={`Increase ${product.name} quantity`} onClick={() => onUpdateQuantity(line.productId, line.weight, 1)}><Plus size={15} /></button>
+              </div>
+            </div>
           </div>
-          <div className="cart-page-line-total"><b>{money(product.prices[line.weight] * line.quantity)}</b><button onClick={() => onUpdateQuantity(line.productId, line.weight, -line.quantity)}>Remove</button></div>
+          <div className="cart-page-line-total">
+            <b>{money(product.prices[line.weight] * line.quantity)}</b>
+            <button type="button" aria-label={`Remove ${product.name} from cart`} onClick={() => {
+              if (window.confirm(`Remove ${product.name} (${line.weight}) from your cart?`)) {
+                onUpdateQuantity(line.productId, line.weight, -line.quantity)
+              }
+            }}>Remove</button>
+          </div>
         </article>
         })}</section>
       </div>
@@ -92,7 +105,7 @@ export type CheckoutPageProps = {
 }
 
 export function CheckoutPage({ cart, cartCount, subtotal, delivery, discount, total, customer, fieldErrors, formError, paymentMethod, isPreparing, onSubmit, onFieldChange, onNavigate }: CheckoutPageProps) {
-  if (!cart.length) return <PageShell eyebrow="Checkout" title="Your Cart Is Empty" lead="Add products before entering delivery details."><div className="page-empty-state"><ShoppingBag size={27} /><p>Your cart is empty.</p><button className="button button-green" onClick={() => onNavigate('/shop')}>Browse products <ArrowRight size={16} /></button></div></PageShell>
+  if (!cart.length) return <PageShell className="checkout-page" eyebrow="Checkout" title="Your Cart Is Empty" lead="Add products before entering delivery details."><div className="page-empty-state"><ShoppingBag size={27} /><p>Your cart is empty.</p><button className="button button-green" onClick={() => onNavigate('/shop')}>Browse products <ArrowRight size={16} /></button></div></PageShell>
   const field = (name: Exclude<CustomerField, 'notes'>, label: string, inputProps: { type?: string; autoComplete?: string; inputMode?: 'tel' | 'numeric'; maxLength?: number; rows?: number; full?: boolean } = {}) => (
     <label className={`form-field ${inputProps.full ? 'full-field' : ''} ${fieldErrors[name] ? 'has-error' : ''}`}>{label} *{name === 'address'
       ? <textarea autoComplete={inputProps.autoComplete} rows={inputProps.rows ?? 2} value={customer.address} onChange={(event) => onFieldChange(name, event.target.value)} aria-invalid={Boolean(fieldErrors[name])} />
@@ -100,7 +113,7 @@ export function CheckoutPage({ cart, cartCount, subtotal, delivery, discount, to
       {fieldErrors[name] && <span className="field-error" role="alert">{fieldErrors[name]}</span>}
     </label>
   )
-  return <PageShell eyebrow="One last step" title="Checkout" lead="Review the total and enter delivery details. The order message will be prepared for you to review in WhatsApp.">
+  return <PageShell className="checkout-page" eyebrow="One last step" title="Checkout" lead="Review the total and enter delivery details. The order message will be prepared for you to review in WhatsApp.">
     <div className="checkout-page-layout">
       <form className="checkout-form checkout-page-form" onSubmit={onSubmit} noValidate>
         {field('name', 'Full name', { autoComplete: 'name', full: true })}

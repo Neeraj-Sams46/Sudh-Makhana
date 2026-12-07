@@ -1,43 +1,8 @@
-import type { Weight } from './config'
+import type { Product, ProductCollection, ProductReview, ProductReviewSummary } from './productModels'
 
 const sharedAlternateImage = '/hero-roasted-makhana.svg'
 
-export interface Product {
-  id: string
-  name: string
-  category: string
-  flavor: string
-  description: string
-  image: string
-  alternateImage?: string
-  prices: Record<Weight, number>
-  compareAt?: Partial<Record<Weight, number>>
-  homepageCompareAt?: Partial<Record<Weight, number>>
-  homepageSampleRating?: number
-  badge?: string
-  accent: string
-  inStock: boolean
-  collections: ProductCollection[]
-  newestRank: number
-  bestSellerRank?: number
-  featuredRank?: number
-  ingredients?: string[]
-  nutrition?: { label: string; value: string }[]
-}
-
-export type ProductCollection = 'trending' | 'new-arrival' | 'best-seller' | 'featured'
-
-export interface ProductReview {
-  productId: string
-  rating: number
-  quote: string
-  author: string
-  title?: string
-  location?: string
-  profilePhoto?: string
-  date?: string
-  verifiedPurchase?: boolean
-}
+export type { Product, ProductCollection, ProductFaq, ProductNutrition, ProductReview, ProductReviewSummary } from './productModels'
 
 const configuredProducts: Product[] = [
   {
@@ -222,11 +187,11 @@ const sampleProducts: Product[] = sampleProductDefinitions.map((definition, inde
     ...definition,
     image: artwork.image,
     prices: priceProfile.prices,
-    compareAt: priceProfile.homepageCompareAt,
     homepageCompareAt: priceProfile.homepageCompareAt,
     badge: 'Sample listing',
     accent: artwork.accent,
     inStock: true,
+    isSample: true,
     collections: [],
     newestRank: index - sampleProductDefinitions.length,
   }
@@ -250,11 +215,6 @@ export const bestSellerProducts = completeHomepageCollection('best-seller', (a, 
 export const featuredProducts = completeHomepageCollection('featured', (a, b) => (a.featuredRank ?? Infinity) - (b.featuredRank ?? Infinity))
 
 export const reviews: ProductReview[] = []
-
-export type ProductReviewSummary = {
-  averageRating: number
-  reviewCount: number
-}
 
 export function getProductReviewSummary(productId: string): ProductReviewSummary | null {
   const productReviews = reviews.filter((review) => review.productId === productId)

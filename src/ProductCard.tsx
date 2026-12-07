@@ -12,7 +12,9 @@ export type ProductCardProps = {
   onToggleWishlist: (productId: string) => void
   onOpenDetails: (productId: string) => void
   onBuyAt?: (product: Product, weight: Weight) => void
+  allowAlternateImage?: boolean
   homepageCollection?: boolean
+  ratingOverlay?: boolean
   compactCatalog?: boolean
   hideDescription?: boolean
   wishlistCard?: boolean
@@ -20,13 +22,13 @@ export type ProductCardProps = {
 
 const money = (amount: number) => `₹${amount.toLocaleString('en-IN')}`
 
-export function ProductCard({ product, selectedWeight, wishlisted, onWeightChange, onAdd, onToggleWishlist, onOpenDetails, onBuyAt, homepageCollection = false, compactCatalog = false, hideDescription = false, wishlistCard = false }: ProductCardProps) {
+export function ProductCard({ product, selectedWeight, wishlisted, onWeightChange, onAdd, onToggleWishlist, onOpenDetails, onBuyAt, allowAlternateImage = true, homepageCollection = false, ratingOverlay = false, compactCatalog = false, hideDescription = false, wishlistCard = false }: ProductCardProps) {
   const [showAlternateImage, setShowAlternateImage] = useState(false)
   const imagePointerType = useRef<string | null>(null)
   const review = getProductReviewSummary(product.id)
   const homepageSampleRating = homepageCollection ? product.homepageSampleRating : undefined
   const price = product.prices[selectedWeight]
-  const hasAlternateImage = homepageCollection && Boolean(product.alternateImage)
+  const hasAlternateImage = homepageCollection && allowAlternateImage && Boolean(product.alternateImage)
   const compareAt = homepageCollection
     ? product.homepageCompareAt?.[selectedWeight]
     : product.compareAt?.[selectedWeight]
@@ -54,13 +56,21 @@ export function ProductCard({ product, selectedWeight, wishlisted, onWeightChang
   )
 
   return (
-    <article className={`product-card ${product.inStock ? '' : 'product-card-unavailable'}`}>
+    <article
+      className={`product-card ${product.inStock ? '' : 'product-card-unavailable'}`}
+      onClick={(event) => {
+        if (!homepageCollection || compactCatalog) return
+        const target = event.target
+        if (target instanceof Element && target.closest('a, button, input, select, textarea')) return
+        onOpenDetails(product.id)
+      }}
+    >
       <div className={`product-image ${homepageCollection ? 'homepage-product-image' : ''}`} style={{ backgroundColor: product.accent }}>
         {homepageCollection
           ? <a
               className={`homepage-product-image-link ${showAlternateImage ? 'is-alternate' : ''}`}
               href={productPath}
-              aria-label={`View ${product.name} details; tap the image to switch photos`}
+              aria-label={hasAlternateImage ? `View ${product.name} details; tap the image to switch photos` : `View ${product.name} details`}
               onPointerDown={(event) => { imagePointerType.current = event.pointerType }}
               onClick={(event) => {
                 event.preventDefault()
@@ -83,6 +93,9 @@ export function ProductCard({ product, selectedWeight, wishlisted, onWeightChang
         {compactCatalog && ratingValue !== undefined && <span className="catalog-rating-overlay" role="img" aria-label={ratingLabel}>
           <b>{ratingValue.toFixed(1)}</b><Star size={13} fill="currentColor" aria-hidden="true" />
         </span>}
+        {ratingOverlay && ratingValue !== undefined && <span className="homepage-rating-overlay" role="img" aria-label={ratingLabel}>
+          <b>{ratingValue.toFixed(1)}</b><Star size={13} fill="currentColor" aria-hidden="true" />
+        </span>}
         {!homepageCollection && product.badge && <span className="product-badge">{product.badge}</span>}
         {!product.inStock && <span className="product-badge stock-badge">Out of stock</span>}
         <button className={`wishlist-button ${wishlisted ? 'wishlisted' : ''}`} onClick={() => onToggleWishlist(product.id)} aria-pressed={wishlisted} aria-label={`${wishlisted ? 'Remove' : 'Add'} ${product.name} ${wishlisted ? 'from' : 'to'} wishlist`}>
@@ -95,7 +108,7 @@ export function ProductCard({ product, selectedWeight, wishlisted, onWeightChang
             ? <a className="homepage-product-title-link" href={productPath} onClick={(event) => { event.preventDefault(); onOpenDetails(product.id) }}>{product.name}</a>
             : product.name}</h3></div>
         </div>
-        {!wishlistCard && !compactCatalog && <div className="product-review-summary">
+        {!wishlistCard && !compactCatalog && !(ratingOverlay && ratingValue !== undefined) && <div className="product-review-summary">
           {review
             ? <span className="product-rating" role="img" aria-label={`${review.averageRating.toFixed(1)} out of 5 from ${review.reviewCount} reviews`}>
               <span className="homepage-rating-stars" aria-hidden="true">{Array.from({ length: 5 }, (_, index) => <Star key={index} size={11} fill={index + 1 <= review.averageRating ? 'currentColor' : 'none'} />)}</span>
