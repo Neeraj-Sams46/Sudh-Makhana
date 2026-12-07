@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { LoaderCircle, Search, X } from 'lucide-react'
 import { WEIGHTS } from './config'
-import { products, type Product } from './products'
+import type { Product } from './products'
+import { useStoreData } from './api/storeData'
+import { searchProducts } from './productService'
 
 type SearchBarProps = {
   variant: 'header' | 'page'
@@ -14,8 +16,10 @@ type SearchBarProps = {
 const money = (amount: number) => `₹${amount.toLocaleString('en-IN')}`
 
 export function SearchBar({ variant, value, onSearchChange, onSearchSubmit, onOpenProduct }: SearchBarProps) {
+  const { products } = useStoreData()
   const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [searchError, setSearchError] = useState('')
   const [results, setResults] = useState<Product[]>([])
   const [activeIndex, setActiveIndex] = useState(-1)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -28,26 +32,38 @@ export function SearchBar({ variant, value, onSearchChange, onSearchSubmit, onOp
   }, [])
 
   useEffect(() => {
+    let active = true
+    const controller = new AbortController()
     const query = value.trim().toLowerCase()
     setActiveIndex(-1)
     if (!query) {
       setResults([])
       setIsLoading(false)
-      return
+      setSearchError('')
+      return () => controller.abort()
     }
 
     setIsLoading(true)
     const timeoutId = window.setTimeout(() => {
-      setResults(products.filter((product) =>
-        `${product.name} ${product.category} ${product.flavor} ${product.description}`
-          .toLowerCase()
-          .includes(query),
-      ))
-      setIsLoading(false)
+      searchProducts(query, products, controller.signal).then((matches) => {
+        if (!active) return
+        setResults(matches)
+        setSearchError('')
+      }).catch((error: unknown) => {
+        if (!active) return
+        setResults([])
+        setSearchError(error instanceof Error ? error.message : 'Search could not be completed.')
+      }).finally(() => {
+        if (active) setIsLoading(false)
+      })
     }, 140)
 
-    return () => window.clearTimeout(timeoutId)
-  }, [value])
+    return () => {
+      active = false
+      window.clearTimeout(timeoutId)
+      controller.abort()
+    }
+  }, [value, products])
 
   const openProduct = (product: Product) => {
     setIsOpen(false)
@@ -124,6 +140,8 @@ export function SearchBar({ variant, value, onSearchChange, onSearchSubmit, onOp
         <div className="search-widget-results" id={listId} role="listbox" aria-label="Product search suggestions">
           {!hasQuery
             ? <p className="search-widget-state"><Search size={17} /> Search by product name, flavor, category, or description.</p>
+            : searchError
+              ? <p className="search-widget-state" role="status">{searchError}</p>
             : isLoading
               ? <p className="search-widget-state" role="status"><LoaderCircle className="search-widget-spinner" size={17} /> Searching products…</p>
               : results.length

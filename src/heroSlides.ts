@@ -1,4 +1,4 @@
-import { products } from './products'
+import type { Product } from './products'
 
 export type HeroSlide = {
   eyebrow: string
@@ -14,13 +14,12 @@ export type HeroSlide = {
   secondaryPath?: string
 }
 
-function productImage(id: string): string {
-  const product = products.find((entry) => entry.id === id)
-  if (!product) throw new Error(`Hero slide references missing product: ${id}`)
-  return product.image
+function productImage(catalog: Product[], id: string): string {
+  return catalog.find((entry) => entry.id === id)?.image ?? ''
 }
 
-export const HERO_SLIDES: HeroSlide[] = [
+export function getHeroSlides(catalog: Product[]): HeroSlide[] {
+  const slides: HeroSlide[] = [
   {
     eyebrow: 'A thoughtful little gift',
     title: 'A makhana',
@@ -38,7 +37,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: 'Simply salted.',
     highlight: 'Simply lovely.',
     description: 'A familiar classic from the current product collection.',
-    image: productImage('classic'),
+    image: productImage(catalog, 'classic'),
     imageAlt: 'Himalayan Pink Salt makhana product image.',
     imagePosition: '55% 52%',
     mobileImagePosition: '62% center',
@@ -49,7 +48,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: 'A little',
     highlight: 'peri peri.',
     description: 'Explore Peri Peri Pop and see its available pack weights and prices.',
-    image: productImage('peri-peri'),
+    image: productImage(catalog, 'peri-peri'),
     imageAlt: 'Peri Peri Pop makhana product image.',
     imagePosition: 'center center',
     mobileImagePosition: 'center center',
@@ -60,7 +59,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: 'Meet the',
     highlight: 'masala crunch.',
     description: 'Find Garden Masala with weight-specific pricing from the catalog.',
-    image: productImage('masala'),
+    image: productImage(catalog, 'masala'),
     imageAlt: 'Garden Masala makhana product image.',
     imagePosition: '56% center',
     mobileImagePosition: '62% center',
@@ -71,7 +70,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: 'Cheese,',
     highlight: 'made for crunch.',
     description: 'Discover Cheddar Cloud and its current catalog details.',
-    image: productImage('cheese'),
+    image: productImage(catalog, 'cheese'),
     imageAlt: 'Cheddar Cloud makhana product image.',
     imagePosition: 'center center',
     mobileImagePosition: 'center center',
@@ -89,4 +88,6 @@ export const HERO_SLIDES: HeroSlide[] = [
     secondaryLabel: 'Our story',
     secondaryPath: '/about',
   },
-]
+  ]
+  return slides.filter((slide) => slide.image)
+}

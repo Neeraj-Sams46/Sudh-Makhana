@@ -1,14 +1,13 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { products } from './products'
-
-const categoryNames = ['Classic', 'Peri Peri', 'Masala', 'Cheese', 'Chocolate'] as const
+import { useStoreData } from './api/storeData'
 
 type CategoryNavDropdownProps = {
   onNavigate: (path: string) => void
 }
 
 export function CategoryNavDropdown({ onNavigate }: CategoryNavDropdownProps) {
+  const { categories, products } = useStoreData()
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -98,7 +97,7 @@ export function CategoryNavDropdown({ onNavigate }: CategoryNavDropdownProps) {
         aria-hidden={!isOpen}
       >
         <div className="main-nav-category-grid">
-          {categoryNames.map((name, index) => {
+          {categories.map((name, index) => {
             const product = products.find((entry) => entry.category === name)
             if (!product) return null
             const categoryPath = `/shop?category=${encodeURIComponent(name)}`

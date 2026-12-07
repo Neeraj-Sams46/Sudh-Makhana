@@ -1,22 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
-  Award, ArrowRight, ArrowUp, ArrowUpRight, Check, Flame, Heart, Leaf, Mail, Menu, Minus, Phone, Plus, Search, ShieldCheck, ShoppingBag,
+  Award, ArrowRight, ArrowUp, ArrowUpRight, Check, Flame, Heart, Leaf, Mail, Menu, Minus, Phone, Plus, Search, ShieldCheck, ShoppingBag, UserRound,
   Sparkles, Star, Truck, X, MessageCircle, Instagram, Facebook, type LucideIcon,
 } from 'lucide-react'
-import { BRAND, BRAND_PROFILE, CONTACT_LINKS, COUPONS, DELIVERY, WEIGHTS, type Weight } from './config'
+import { BRAND, BRAND_PROFILE, CONTACT_LINKS, DELIVERY, WEIGHTS, type Weight } from './config'
 import { ProductCard } from './ProductCard'
-import {
-  bestSellerProducts, featuredProducts, newArrivalProducts, products,
-  trendingProducts, type Product,
-} from './products'
-import { getProductById } from './productService'
+import { BrandLogo } from './BrandLogo'
+import { getHomepageCollection, type Product } from './products'
 import { HeroCarousel } from './HeroCarousel'
 import { ReviewCarousel } from './ReviewCarousel'
-import { DEMO_REVIEWS } from './demoReviews'
-import { HERO_SLIDES } from './heroSlides'
 import { CategoryNavDropdown } from './CategoryNavDropdown'
 import { AllProductsPage, ProductDetailsPage } from './ShopPages'
 import { SearchBar } from './SearchBar'
+import { ForgotPasswordPage, LoginPage, RegisterPage } from './AuthPages'
 import {
   AboutPage, AccessibilityPage, ContactPage, FaqPage, NotFoundPage, PolicyPage, ReviewsPage,
   SitemapPage, TrackOrderPage, type Navigate,
@@ -24,129 +20,31 @@ import {
 import { CartPage, CheckoutPage, OrderInstructionsPage, WishlistPage } from './StorePages'
 import type { CartLine, Customer, CustomerField, CustomerFieldErrors, PaymentMethod, PreparedOrder } from './storeTypes'
 import { ToastNotification, type ToastKind, type ToastMessage } from './ToastNotification'
+import { useStoreData } from './api/storeData'
+import {
+  createPreparedOrder, getInitialCart, getInitialPreparedOrder, getInitialWishlist,
+  getLocalStorageValidationWarning, loadCart, loadLatestPreparedOrder, loadWishlist, saveCart, saveWishlist,
+} from './api/storePersistence'
 
 const emptyCustomer: Customer = { name: '', mobile: '', email: '', address: '', city: '', state: '', pin: '', notes: '' }
 const money = (amount: number) => `₹${amount.toLocaleString('en-IN')}`
-const CART_STORAGE_KEY = 'house-of-makhana-cart'
-const WISHLIST_STORAGE_KEY = 'house-of-makhana-wishlist'
-const ORDER_COUNTER_KEY = 'house-of-makhana-order-counter'
-const PREPARED_ORDERS_KEY = 'house-of-makhana-prepared-orders'
+const INITIAL_LOADING_STORAGE_KEY = 'sudh-makhana-initial-loading-shown'
+let initialLoadingScreenDecision: boolean | undefined
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
-function isCartLine(value: unknown): value is CartLine {
-  return isRecord(value) &&
-    typeof value.productId === 'string' &&
-    products.some((product) => product.id === value.productId) &&
-    typeof value.weight === 'string' &&
-    WEIGHTS.includes(value.weight as Weight) &&
-    typeof value.quantity === 'number' &&
-    Number.isInteger(value.quantity) &&
-    value.quantity > 0
-}
-
-function loadCart(): CartLine[] {
+function shouldShowInitialLoadingScreen(): boolean {
+  if (initialLoadingScreenDecision !== undefined) return initialLoadingScreenDecision
   try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY)
-    if (!raw) return []
-    const value: unknown = JSON.parse(raw)
-    if (!Array.isArray(value)) return []
-    return value.filter(isCartLine).reduce<CartLine[]>((lines, line) => {
-      const existing = lines.find((entry) => entry.productId === line.productId && entry.weight === line.weight)
-      if (!existing) return [...lines, line]
-      return lines.map((entry) => entry === existing ? { ...entry, quantity: entry.quantity + line.quantity } : entry)
-    }, [])
-  } catch {
-    return []
-  }
-}
-
-function loadWishlist(): string[] {
-  try {
-    const raw = localStorage.getItem(WISHLIST_STORAGE_KEY)
-    if (!raw) return []
-    const value: unknown = JSON.parse(raw)
-    return Array.isArray(value)
-      ? [...new Set(value.filter((id): id is string => typeof id === 'string' && products.some((product) => product.id === id)))]
-      : []
-  } catch {
-    return []
-  }
-}
-
-function isPreparedOrder(value: unknown): value is PreparedOrder {
-  if (!isRecord(value)) return false
-  const customer = value.customer
-  if (typeof value.orderId !== 'string' || !/^MKH-\d{8}-\d{4}$/.test(value.orderId) ||
-    typeof value.createdAt !== 'string' || typeof value.total !== 'number' || typeof value.subtotal !== 'number' ||
-    typeof value.delivery !== 'number' || typeof value.discount !== 'number' || typeof value.couponCode !== 'string' ||
-    value.paymentMethod !== 'Cash on Delivery' || !isRecord(customer) || !Array.isArray(value.items)) return false
-  const customerFields: (keyof Customer)[] = ['name', 'mobile', 'email', 'address', 'city', 'state', 'pin', 'notes']
-  if (!customerFields.every((field) => typeof customer[field] === 'string')) return false
-  return value.items.every((item) => isRecord(item) &&
-    typeof item.productId === 'string' &&
-    typeof item.productName === 'string' &&
-    typeof item.weight === 'string' &&
-    WEIGHTS.includes(item.weight as Weight) &&
-    typeof item.quantity === 'number' && Number.isInteger(item.quantity) && item.quantity > 0 &&
-    typeof item.unitPrice === 'number' && typeof item.lineTotal === 'number')
-}
-
-function loadLatestPreparedOrder(): PreparedOrder | null {
-  try {
-    const raw = localStorage.getItem(PREPARED_ORDERS_KEY)
-    if (!raw) return null
-    const saved: unknown = JSON.parse(raw)
-    return Array.isArray(saved) ? [...saved].reverse().find(isPreparedOrder) ?? null : null
-  } catch {
-    return null
-  }
-}
-
-function persistPreparedOrder(orderDetails: Omit<PreparedOrder, 'orderId' | 'createdAt'>): PreparedOrder {
-  const now = new Date()
-  const dateKey = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
-  const counterValue: unknown = JSON.parse(localStorage.getItem(ORDER_COUNTER_KEY) ?? '{}')
-  const ordersValue: unknown = JSON.parse(localStorage.getItem(PREPARED_ORDERS_KEY) ?? '[]')
-
-  if (!counterValue || typeof counterValue !== 'object' || Array.isArray(counterValue) || !Array.isArray(ordersValue)) {
-    throw new Error('Saved order data is invalid. Please keep this browser storage intact and try again.')
-  }
-
-  const counters = counterValue as Record<string, unknown>
-  const previousCount = counters[dateKey] ?? 0
-  if (typeof previousCount !== 'number' || !Number.isInteger(previousCount) || previousCount < 0) {
-    throw new Error('The saved order counter is invalid. Please keep this browser storage intact and try again.')
-  }
-
-  let sequence = previousCount
-  let orderId = ''
-  do {
-    sequence += 1
-    if (sequence > 9999) {
-      throw new Error('Today’s order ID limit has been reached. Please try again tomorrow.')
+    if (window.localStorage.getItem(INITIAL_LOADING_STORAGE_KEY) === 'true') {
+      initialLoadingScreenDecision = false
+      return false
     }
-    orderId = `MKH-${dateKey}-${String(sequence).padStart(4, '0')}`
-  } while (ordersValue.some((savedOrder) =>
-    savedOrder !== null &&
-    typeof savedOrder === 'object' &&
-    'orderId' in savedOrder &&
-    savedOrder.orderId === orderId,
-  ))
-
-  const order: PreparedOrder = { ...orderDetails, orderId, createdAt: now.toISOString() }
-  localStorage.setItem(ORDER_COUNTER_KEY, JSON.stringify({ ...counters, [dateKey]: sequence }))
-  localStorage.setItem(PREPARED_ORDERS_KEY, JSON.stringify([...ordersValue, order]))
-  return order
-}
-
-function savePreparedOrder(orderDetails: Omit<PreparedOrder, 'orderId' | 'createdAt'>): Promise<PreparedOrder> {
-  if (navigator.locks) {
-    return navigator.locks.request('house-of-makhana-order-counter', () => persistPreparedOrder(orderDetails))
+    window.localStorage.setItem(INITIAL_LOADING_STORAGE_KEY, 'true')
+    initialLoadingScreenDecision = true
+    return true
+  } catch {
+    initialLoadingScreenDecision = false
+    return false
   }
-  return Promise.resolve(persistPreparedOrder(orderDetails))
 }
 
 function getWhatsAppOrderUrl(order: PreparedOrder): string {
@@ -243,13 +141,6 @@ function ProductCollection({
   )
 }
 
-function BrandLockup() {
-  return <>
-    <img className="brand-logo-mark" src="/sudh-makhana-logo.svg" alt="" aria-hidden="true" />
-    <span className="brand-copy"><strong>{BRAND.name}</strong><small>{BRAND.tagline}</small></span>
-  </>
-}
-
 function StoreFooter({ navigate }: { navigate: Navigate }) {
   const internalLink = (label: string, path: string) => <a key={path} href={path} onClick={(event) => { event.preventDefault(); navigate(path) }}>{label}</a>
   const footerRef = useRef<HTMLElement>(null)
@@ -300,7 +191,7 @@ function StoreFooter({ navigate }: { navigate: Navigate }) {
     <div className="footer-main">
       <div className="footer-brand">
         <a href="/" className="brand-lockup footer-brand-lockup" onClick={(event) => { event.preventDefault(); navigate('/') }}>
-          <BrandLockup />
+          <BrandLogo className="brand-logo-footer" />
         </a>
         <p>Thoughtful flavors, clear choices, and an easy way to prepare your order for review.</p>
         <div className="footer-socials" aria-label="Social media">
@@ -363,8 +254,9 @@ function StoreFooter({ navigate }: { navigate: Navigate }) {
 }
 
 function App() {
-  const [cart, setCart] = useState<CartLine[]>(loadCart)
-  const [wishlist, setWishlist] = useState<string[]>(loadWishlist)
+  const { products, categories, featuredReviews, featuredReviewsAreMock, coupons, homeSlides, apiError } = useStoreData()
+  const [cart, setCart] = useState<CartLine[]>(getInitialCart)
+  const [wishlist, setWishlist] = useState<string[]>(getInitialWishlist)
   const wishlistRef = useRef(wishlist)
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const toastSequence = useRef(0)
@@ -382,10 +274,12 @@ function App() {
   const [customerFieldErrors, setCustomerFieldErrors] = useState<CustomerFieldErrors>({})
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash on Delivery')
   const [formError, setFormError] = useState('')
-  const [preparedOrder, setPreparedOrder] = useState<PreparedOrder | null>(loadLatestPreparedOrder)
+  const [preparedOrder, setPreparedOrder] = useState<PreparedOrder | null>(getInitialPreparedOrder)
   const [isPreparingOrder, setIsPreparingOrder] = useState(false)
   const [activeFaq, setActiveFaq] = useState<number | null>(0)
   const [currentPath, setCurrentPath] = useState(() => window.location.pathname)
+  const [showInitialLoadingScreen, setShowInitialLoadingScreen] = useState(shouldShowInitialLoadingScreen)
+  const [isInitialLoadingScreenLeaving, setIsInitialLoadingScreenLeaving] = useState(false)
 
   const showToast = (message: string, kind: ToastKind = 'success') => {
     toastSequence.current += 1
@@ -416,6 +310,16 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (!showInitialLoadingScreen) return
+    const fadeTimer = window.setTimeout(() => setIsInitialLoadingScreenLeaving(true), 850)
+    const removeTimer = window.setTimeout(() => setShowInitialLoadingScreen(false), 1450)
+    return () => {
+      window.clearTimeout(fadeTimer)
+      window.clearTimeout(removeTimer)
+    }
+  }, [showInitialLoadingScreen])
+
+  useEffect(() => {
     if (!cartOpen && !checkoutOpen) return
     const rootOverflow = document.documentElement.style.overflow
     const bodyOverflow = document.body.style.overflow
@@ -428,46 +332,32 @@ function App() {
   }, [cartOpen, checkoutOpen])
 
   useEffect(() => {
-    let warning = ''
-    try {
-      const cartValue = localStorage.getItem(CART_STORAGE_KEY)
-      const wishlistValue = localStorage.getItem(WISHLIST_STORAGE_KEY)
-      const ordersValue = localStorage.getItem(PREPARED_ORDERS_KEY)
-      if (cartValue) {
-        const saved: unknown = JSON.parse(cartValue)
-        if (!Array.isArray(saved) || saved.some((entry) => !isCartLine(entry))) warning = 'Some saved cart data was invalid and could not be restored.'
-      }
-      if (wishlistValue) {
-        const saved: unknown = JSON.parse(wishlistValue)
-        if (!Array.isArray(saved) || saved.some((entry) => typeof entry !== 'string' || !products.some((product) => product.id === entry))) warning = 'Some saved wishlist data was invalid and could not be restored.'
-      }
-      if (ordersValue) {
-        const saved: unknown = JSON.parse(ordersValue)
-        if (!Array.isArray(saved) || saved.some((entry) => !isPreparedOrder(entry))) warning = 'Some saved order data was invalid and cannot be shown.'
-      }
-    } catch {
-      warning = 'Browser storage is unavailable or contains unreadable data. Cart and wishlist changes may not persist.'
-    }
-    setStorageWarning(warning)
-    setStorageReady(true)
+    let active = true
+    setStorageWarning(getLocalStorageValidationWarning())
+    Promise.all([loadCart(), loadWishlist(), loadLatestPreparedOrder()]).then(([savedCart, savedWishlist, savedOrder]) => {
+      if (!active) return
+      setCart(savedCart)
+      setWishlist(savedWishlist)
+      wishlistRef.current = savedWishlist
+      setPreparedOrder(savedOrder)
+      setStorageReady(true)
+    }).catch((error: unknown) => {
+      if (!active) return
+      const message = error instanceof Error ? error.message : 'Store data could not be loaded.'
+      setStorageWarning(message)
+      setStorageReady(true)
+    })
+    return () => { active = false }
   }, [])
 
   useEffect(() => {
     if (!storageReady) return
-    try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart))
-    } catch {
-      setStorageWarning('Browser storage is unavailable. Cart changes will not persist after this page closes.')
-    }
+    saveCart(cart).catch((error: unknown) => setStorageWarning(error instanceof Error ? error.message : 'Cart changes could not be saved.'))
   }, [cart, storageReady])
 
   useEffect(() => {
     if (!storageReady) return
-    try {
-      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist))
-    } catch {
-      setStorageWarning('Browser storage is unavailable. Wishlist changes will not persist after this page closes.')
-    }
+    saveWishlist(wishlist).catch((error: unknown) => setStorageWarning(error instanceof Error ? error.message : 'Wishlist changes could not be saved.'))
   }, [wishlist, storageReady])
 
   useEffect(() => {
@@ -478,7 +368,10 @@ function App() {
       : currentPath === '/' ? `${BRAND.name} — ${BRAND.tagline}`
         : currentPath === '/search' ? `Search Results | ${BRAND.name}`
           : currentPath === '/shop' || currentPath === '/shop/all' ? `All Products | ${BRAND.name}`
-            : currentPath === '/about' ? `About Us | ${BRAND.name}`
+            : currentPath === '/login' ? `Login | ${BRAND.name}`
+              : currentPath === '/register' ? `Create Account | ${BRAND.name}`
+                : currentPath === '/forgot-password' ? `Reset Password | ${BRAND.name}`
+                  : currentPath === '/about' ? `About Us | ${BRAND.name}`
               : currentPath === '/cart' ? `Cart | ${BRAND.name}`
                 : currentPath === '/checkout' ? `Checkout | ${BRAND.name}`
                   : currentPath === '/order-instructions' || currentPath === '/order-success' ? `Order Instructions | ${BRAND.name}`
@@ -496,7 +389,10 @@ function App() {
                                           : currentPath.startsWith('/products/') ? `Product Not Found | ${BRAND.name}`
                                             : `Page Not Found | ${BRAND.name}`
     const description = product?.description ??
-      (currentPath === '/search' ? `Search products in the ${BRAND.name} catalog.` :
+      (currentPath === '/login' ? `Sign in to your ${BRAND.name} account.` :
+        currentPath === '/register' ? `Create your ${BRAND.name} account.` :
+          currentPath === '/forgot-password' ? `Request help signing in to your ${BRAND.name} account.` :
+            currentPath === '/search' ? `Search products in the ${BRAND.name} catalog.` :
         currentPath === '/privacy' ? `Learn how ${BRAND.name} uses browser storage and WhatsApp order preparation.` :
           currentPath === '/shipping' ? `Shipping charges and delivery information for ${BRAND.name}.` :
             `Browse ${BRAND.name}, product information, store policies, and customer support.`)
@@ -523,7 +419,7 @@ function App() {
     } else {
       canonical?.remove()
     }
-  }, [currentPath])
+  }, [currentPath, products])
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
   const subtotal = cart.reduce((sum, item) => {
@@ -531,10 +427,9 @@ function App() {
     return sum + (product?.prices[item.weight] ?? 0) * item.quantity
   }, 0)
   const delivery = subtotal === 0 || subtotal >= DELIVERY.freeAbove ? 0 : DELIVERY.fee
-  const coupon = COUPONS.find((entry) => entry.code === appliedCoupon)
+  const coupon = coupons.find((entry) => entry.code === appliedCoupon)
   const discount = coupon && subtotal >= coupon.minimumSubtotal ? Math.round(subtotal * coupon.discountPercent / 100) : 0
   const total = subtotal + delivery - discount
-  const categories = Array.from(new Set(products.map((product) => product.category)))
 
   const addToCart = (product: Product, weight: Weight, quantity = 1, openCart = true) => {
     if (!product.inStock || !WEIGHTS.includes(weight) || !Number.isInteger(quantity) || quantity < 1) return
@@ -588,8 +483,9 @@ function App() {
       detailProductId = '__invalid-product-id__'
     }
   }
-  const detailProduct = detailProductId ? getProductById(detailProductId) : undefined
+  const detailProduct = detailProductId ? products.find((entry) => entry.id === detailProductId) : undefined
   const isShopPage = currentPath === '/shop' || currentPath === '/shop/all'
+  const isAuthRoute = currentPath === '/login' || currentPath === '/register' || currentPath === '/forgot-password'
   const initialShopCategory = new URLSearchParams(window.location.search).get('category') ?? undefined
   const selectWeight = (productId: string, weight: Weight) => {
     setSelectedWeights((current) => ({ ...current, [productId]: weight }))
@@ -638,7 +534,7 @@ function App() {
   }
   const applyCoupon = () => {
     const normalized = couponInput.trim().toUpperCase()
-    const match = COUPONS.find((entry) => entry.code === normalized)
+    const match = coupons.find((entry) => entry.code === normalized)
     if (!match) {
       setCouponMessage('That code isn’t active right now. Try FIRST10.')
       setAppliedCoupon('')
@@ -698,7 +594,7 @@ function App() {
           lineTotal: unitPrice * line.quantity,
         }
       })
-      const order = await savePreparedOrder({
+      const order = await createPreparedOrder({
         customer: { ...customer, name: customer.name.trim(), mobile: customer.mobile.trim(), email: customer.email.trim(), address: customer.address.trim(), city: customer.city.trim(), state: customer.state.trim(), pin: customer.pin.trim(), notes: customer.notes.trim() },
         items,
         subtotal,
@@ -725,6 +621,17 @@ function App() {
 
   return (
     <>
+      {showInitialLoadingScreen && <div className={`initial-loading-screen${isInitialLoadingScreenLeaving ? ' is-leaving' : ''}`} role="status" aria-label="Sudh Makhana">
+        <div className="initial-loading-content">
+          <BrandLogo className="brand-logo-loader" />
+          <div className="initial-loading-dots" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+        </div>
+      </div>}
+      <div className={`app-content${showInitialLoadingScreen && !isInitialLoadingScreenLeaving ? ' is-initial-loading' : ''}`}>
       <div className="announcement">
         <span><Leaf size={14} /> 100% Natural & Healthy</span><i />
         <span><Truck size={15} /> Free delivery over ₹999</span><i />
@@ -732,7 +639,7 @@ function App() {
       </div>
       <header className="site-header">
         <a href="/" className="brand-lockup" aria-label={`${BRAND.name} home`} onClick={(event) => { event.preventDefault(); navigate('/') }}>
-          <BrandLockup />
+          <BrandLogo className="brand-logo-header" />
         </a>
         <nav id="main-navigation" className={`main-nav ${mobileMenuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
           <a href="/" onClick={(event) => { event.preventDefault(); navigate('/') }}>Home</a>
@@ -746,17 +653,24 @@ function App() {
           <SearchBar variant="header" value={search} onSearchChange={handleHeaderSearch} onSearchSubmit={handleSearchSubmit} onOpenProduct={openProductDetails} />
           <button type="button" className="icon-button mobile-search-trigger" onClick={() => navigate('/search')} aria-label="Search products"><Search size={19} /></button>
           <button className="icon-button wishlist-trigger" onClick={() => navigate('/wishlist')} aria-label={`Open wishlist, ${wishlist.length} items`}><Heart size={20} /><span className="wishlist-count">{wishlist.length}</span></button>
+          <button type="button" className="icon-button account-trigger" onClick={() => navigate('/login')} aria-label="Account — login or create an account" title="Login or create an account"><UserRound size={20} /></button>
           <button className="icon-button cart-trigger" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${cartCount} items`} aria-expanded={cartOpen} aria-controls="cart-drawer"><ShoppingBag size={21} /><span className="cart-count">{cartCount}</span></button>
           <button type="button" className="icon-button menu-trigger" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileMenuOpen} aria-controls="main-navigation">{mobileMenuOpen ? <X /> : <Menu />}</button>
         </div>
       </header>
 
-      {storageWarning && <p className="storage-warning" role="status">{storageWarning}</p>}
-      <main className={currentPath === '/' ? 'homepage' : undefined}>
+      {(storageWarning || apiError) && <p className="storage-warning" role="status">{storageWarning || apiError}</p>}
+      <main className={currentPath === '/' ? 'homepage' : isAuthRoute ? 'auth-route' : currentPath === '/cart' ? 'cart-route' : undefined}>
         {isShopPage
           ? <AllProductsPage search={search} onSearchChange={setSearch} onSearchSubmit={handleSearchSubmit} wishlist={wishlist} initialCategory={initialShopCategory} onAdd={addToCart} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} onBuyAt={buyAt} />
           : currentPath === '/search'
             ? <AllProductsPage search={search} onSearchChange={setSearch} onSearchSubmit={handleSearchSubmit} wishlist={wishlist} onAdd={addToCart} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} onBuyAt={buyAt} pageTitle="Search Results" pageDescription={search.trim() ? `Products matching “${search.trim()}”.` : 'Search by product, flavor, category, or description.'} />
+          : currentPath === '/login'
+            ? <LoginPage navigate={navigate} notify={showToast} />
+            : currentPath === '/register'
+              ? <RegisterPage navigate={navigate} notify={showToast} />
+              : currentPath === '/forgot-password'
+                ? <ForgotPasswordPage navigate={navigate} notify={showToast} />
           : detailProductId
             ? detailProduct
               ? <ProductDetailsPage product={detailProduct} wishlist={wishlist} onAdd={addToCart} onBuyAt={buyAt} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} onNavigate={navigate} />
@@ -793,7 +707,7 @@ function App() {
                                           ? <SitemapPage navigate={navigate} />
                                           : currentPath === '/'
                                             ? <>
-        <HeroCarousel slides={HERO_SLIDES} onNavigate={navigate} />
+        {homeSlides.length > 0 && <HeroCarousel slides={homeSlides} onNavigate={navigate} />}
 
         <section className="category-section" id="shop-by-category">
           <div className="category-section-header">
@@ -822,10 +736,10 @@ function App() {
           })}</div>
         </section>
 
-        <ProductCollection id="trending" icon={Flame} eyebrow="Explore the collection" heading="Trending" highlight="Products" description="Configured trending products appear first, followed by the rest of the catalog." collection={trendingProducts} search={search} selectedWeights={selectedWeights} wishlist={wishlist} onWeightChange={selectWeight} onAdd={addToCart} onBuyAt={buyAt} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} />
-        <ProductCollection id="new-arrivals" icon={Sparkles} eyebrow="Recently added to the catalog" heading="New" highlight="Arrivals" description="The complete catalog, ordered by its configured newest rank." collection={newArrivalProducts} search={search} selectedWeights={selectedWeights} wishlist={wishlist} onWeightChange={selectWeight} onAdd={addToCart} onBuyAt={buyAt} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} />
-        <ProductCollection id="best-sellers" icon={Award} eyebrow="Catalog selections" heading="Best" highlight="Sellers" description="Configured best sellers appear first, followed by the rest of the catalog." collection={bestSellerProducts} search={search} selectedWeights={selectedWeights} wishlist={wishlist} onWeightChange={selectWeight} onAdd={addToCart} onBuyAt={buyAt} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} />
-        <ProductCollection id="featured-products" icon={Star} eyebrow="A selection from the catalog" heading="Featured" highlight="Products" description="Configured featured products appear first, followed by the rest of the catalog." collection={featuredProducts} search={search} selectedWeights={selectedWeights} wishlist={wishlist} onWeightChange={selectWeight} onAdd={addToCart} onBuyAt={buyAt} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} />
+        <ProductCollection id="trending" icon={Flame} eyebrow="Explore the collection" heading="Trending" highlight="Products" description="Configured trending products appear first, followed by the rest of the catalog." collection={getHomepageCollection(products, 'trending')} search={search} selectedWeights={selectedWeights} wishlist={wishlist} onWeightChange={selectWeight} onAdd={addToCart} onBuyAt={buyAt} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} />
+        <ProductCollection id="new-arrivals" icon={Sparkles} eyebrow="Recently added to the catalog" heading="New" highlight="Arrivals" description="The complete catalog, ordered by its configured newest rank." collection={getHomepageCollection(products, 'new-arrival', (a, b) => b.newestRank - a.newestRank)} search={search} selectedWeights={selectedWeights} wishlist={wishlist} onWeightChange={selectWeight} onAdd={addToCart} onBuyAt={buyAt} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} />
+        <ProductCollection id="best-sellers" icon={Award} eyebrow="Catalog selections" heading="Best" highlight="Sellers" description="Configured best sellers appear first, followed by the rest of the catalog." collection={getHomepageCollection(products, 'best-seller', (a, b) => (a.bestSellerRank ?? Infinity) - (b.bestSellerRank ?? Infinity))} search={search} selectedWeights={selectedWeights} wishlist={wishlist} onWeightChange={selectWeight} onAdd={addToCart} onBuyAt={buyAt} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} />
+        <ProductCollection id="featured-products" icon={Star} eyebrow="A selection from the catalog" heading="Featured" highlight="Products" description="Configured featured products appear first, followed by the rest of the catalog." collection={getHomepageCollection(products, 'featured', (a, b) => (a.featuredRank ?? Infinity) - (b.featuredRank ?? Infinity))} search={search} selectedWeights={selectedWeights} wishlist={wishlist} onWeightChange={selectWeight} onAdd={addToCart} onBuyAt={buyAt} onToggleWishlist={toggleWishlist} onOpenDetails={openProductDetails} />
 
         <section className="story-section section-pad" id="about">
           <div className="story-image"><img src="/hero-roasted-makhana.svg" alt="Illustration of makhana in a serving bowl." loading="lazy" /><div className="story-image-card"><span>✳</span><b>Sudh<br />Makhana</b></div></div>
@@ -839,7 +753,7 @@ function App() {
 
         <section className="review-section section-pad" id="reviews">
           <div className="review-heading"><p className="eyebrow">Customer feedback</p><h2>Customer reviews.</h2></div>
-          <ReviewCarousel reviews={DEMO_REVIEWS} demo />
+          <ReviewCarousel reviews={featuredReviews} demo={featuredReviewsAreMock} />
         </section>
 
         <section className="faq-section section-pad" id="faq">
@@ -914,6 +828,7 @@ function App() {
         </>}
       </section></div>}
       {toast && <ToastNotification toast={toast} />}
+      </div>
     </>
   )
 }

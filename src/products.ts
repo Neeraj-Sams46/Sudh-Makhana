@@ -199,25 +199,26 @@ const sampleProducts: Product[] = sampleProductDefinitions.map((definition, inde
 
 export const products: Product[] = [...configuredProducts, ...sampleProducts]
 
-function completeHomepageCollection(
+export function getHomepageCollection(
+  catalog: Product[],
   collection: ProductCollection,
   compare: (left: Product, right: Product) => number = () => 0,
 ): Product[] {
-  const assignedProducts = products.filter((product) => product.collections.includes(collection)).sort(compare)
+  const assignedProducts = catalog.filter((product) => product.collections.includes(collection)).sort(compare)
   const assignedIds = new Set(assignedProducts.map((product) => product.id))
-  const remainingProducts = products.filter((product) => !assignedIds.has(product.id)).sort(compare)
+  const remainingProducts = catalog.filter((product) => !assignedIds.has(product.id)).sort(compare)
   return [...assignedProducts, ...remainingProducts].slice(0, 5)
 }
 
-export const trendingProducts = completeHomepageCollection('trending')
-export const newArrivalProducts = completeHomepageCollection('new-arrival', (a, b) => b.newestRank - a.newestRank)
-export const bestSellerProducts = completeHomepageCollection('best-seller', (a, b) => (a.bestSellerRank ?? Infinity) - (b.bestSellerRank ?? Infinity))
-export const featuredProducts = completeHomepageCollection('featured', (a, b) => (a.featuredRank ?? Infinity) - (b.featuredRank ?? Infinity))
+export const trendingProducts = getHomepageCollection(products, 'trending')
+export const newArrivalProducts = getHomepageCollection(products, 'new-arrival', (a, b) => b.newestRank - a.newestRank)
+export const bestSellerProducts = getHomepageCollection(products, 'best-seller', (a, b) => (a.bestSellerRank ?? Infinity) - (b.bestSellerRank ?? Infinity))
+export const featuredProducts = getHomepageCollection(products, 'featured', (a, b) => (a.featuredRank ?? Infinity) - (b.featuredRank ?? Infinity))
 
 export const reviews: ProductReview[] = []
 
-export function getProductReviewSummary(productId: string): ProductReviewSummary | null {
-  const productReviews = reviews.filter((review) => review.productId === productId)
+export function getProductReviewSummary(productId: string, sourceReviews: ProductReview[] = reviews): ProductReviewSummary | null {
+  const productReviews = sourceReviews.filter((review) => review.productId === productId)
   if (!productReviews.length) return null
 
   return {

@@ -4,9 +4,12 @@ import {
 } from 'lucide-react'
 import { BUSINESS_POLICIES, CONTACT_LINKS, DELIVERY, WEIGHTS, type Weight } from './config'
 import { ProductCard } from './ProductCard'
-import { getProductReviewSummary, products, type Product, type ProductCollection } from './products'
-import { getAvailableProductWeights, getProductImages, getProductReviews, getProductVariantDetails } from './productService'
+import { getProductReviewSummary, type Product, type ProductCollection } from './products'
+import { filterCatalog, filterProducts, getAvailableProductWeights, getProductImages, getProductReviews, getProductVariantDetails, type ProductFilterOptions } from './productService'
 import { SearchBar } from './SearchBar'
+import { BrandLogo } from './BrandLogo'
+import { useStoreData } from './api/storeData'
+import { getInitialRecentlyViewed, loadRecentlyViewed, saveRecentlyViewed } from './api/storePersistence'
 
 type Availability = 'in-stock' | 'out-of-stock'
 type SortMode = 'featured' | 'newest' | 'price-low' | 'price-high' | 'name' | 'best-selling'
@@ -14,7 +17,6 @@ type SortMode = 'featured' | 'newest' | 'price-low' | 'price-high' | 'name' | 'b
 const PRODUCT_LIMIT = 21
 const PRODUCT_BATCH_SIZE = 10
 const LOAD_MORE_DELAY_MS = 140
-const RECENTLY_VIEWED_STORAGE_KEY = 'sudh-makhana-recently-viewed'
 const PRODUCT_INFO_TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'specifications', label: 'Specifications' },
@@ -22,7 +24,6 @@ const PRODUCT_INFO_TABS = [
   { id: 'reviews', label: 'Ratings & Reviews' },
 ] as const
 type ProductInfoTab = (typeof PRODUCT_INFO_TABS)[number]['id']
-const PRICE_MAX = Math.ceil(Math.max(...products.slice(0, PRODUCT_LIMIT).flatMap((product) => Object.values(product.prices))) / 100) * 100
 const productTypes: { value: ProductCollection; label: string }[] = [
   { value: 'trending', label: 'Trending' },
   { value: 'new-arrival', label: 'New Arrivals' },
@@ -34,19 +35,7 @@ const availabilityOptions: { value: Availability; label: string }[] = [
   { value: 'out-of-stock', label: 'Out of Stock' },
 ]
 const money = (amount: number) => `₹${amount.toLocaleString('en-IN')}`
-
-function loadRecentlyViewedProductIds(): string[] {
-  try {
-    const raw = localStorage.getItem(RECENTLY_VIEWED_STORAGE_KEY)
-    if (!raw) return []
-    const value: unknown = JSON.parse(raw)
-    return Array.isArray(value)
-      ? [...new Set(value.filter((id): id is string => typeof id === 'string' && products.some((product) => product.id === id)))]
-      : []
-  } catch {
-    return []
-  }
-}
+const getCatalogPriceMax = (catalog: Product[]) => Math.ceil(Math.max(0, ...catalog.slice(0, PRODUCT_LIMIT).flatMap((product) => Object.values(product.prices))) / 100) * 100
 
 function toggleItem<T extends string>(items: T[], item: T): T[] {
   return items.includes(item) ? items.filter((entry) => entry !== item) : [...items, item]
@@ -67,6 +56,9 @@ type AllProductsPageProps = {
 }
 
 export function AllProductsPage({ search, onSearchChange, onSearchSubmit, wishlist, onAdd, onToggleWishlist, onOpenDetails, onBuyAt, initialCategory, pageTitle, pageDescription }: AllProductsPageProps) {
+  const { products } = useStoreData()
+  const catalog = useMemo(() => products.slice(0, PRODUCT_LIMIT), [products])
+  const catalogPriceMax = useMemo(() => getCatalogPriceMax(catalog), [catalog])
   const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
     initialCategory && products.some((product) => product.category === initialCategory) ? [initialCategory] : [],
   )
@@ -74,25 +66,42 @@ export function AllProductsPage({ search, onSearchChange, onSearchSubmit, wishli
   const [selectedAvailability, setSelectedAvailability] = useState<Availability[]>([])
   const [selectedTypes, setSelectedTypes] = useState<ProductCollection[]>([])
   const [minPrice, setMinPrice] = useState(0)
-  const [maxPrice, setMaxPrice] = useState(PRICE_MAX)
+  const [maxPrice, setMaxPrice] = useState(catalogPriceMax)
   const [sortMode, setSortMode] = useState<SortMode>('featured')
   const [cardWeights, setCardWeights] = useState<Record<string, Weight>>({})
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false)
   const [visibleCount, setVisibleCount] = useState(PRODUCT_BATCH_SIZE)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [serverFilteredProducts, setServerFilteredProducts] = useState<{ key: string; products: Product[] } | null>(null)
+  const [filterError, setFilterError] = useState('')
   const loadMoreSentinelRef = useRef<HTMLDivElement>(null)
   const loadMoreTimerRef = useRef<number | null>(null)
   const loadingMoreRef = useRef(false)
-  const catalog = useMemo(() => products.slice(0, PRODUCT_LIMIT), [])
   const categories = Array.from(new Set(catalog.map((product) => product.category)))
+  const filterOptions = useMemo<ProductFilterOptions>(() => ({
+    search,
+    categories: selectedCategories,
+    weights: selectedWeights,
+    availability: selectedAvailability,
+    types: selectedTypes,
+    minPrice,
+    maxPrice,
+    cardWeights,
+    sortMode,
+  }), [search, selectedCategories, selectedWeights, selectedAvailability, selectedTypes, minPrice, maxPrice, cardWeights, sortMode])
+  const filterKey = JSON.stringify(filterOptions)
+  const localFilteredProducts = useMemo(() => filterCatalog(catalog, filterOptions), [catalog, filterOptions])
+  const visibleProducts = serverFilteredProducts?.key === filterKey ? serverFilteredProducts.products : localFilteredProducts
 
   useEffect(() => {
-    if (!initialCategory || selectedCategories.includes(initialCategory)) return
+    if (!initialCategory || !products.length || selectedCategories.includes(initialCategory)) return
     const url = new URL(window.location.href)
     if (url.searchParams.get('category') !== initialCategory) return
     url.searchParams.delete('category')
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
-  }, [initialCategory, selectedCategories])
+  }, [initialCategory, products, selectedCategories])
+
+  useEffect(() => setMaxPrice(catalogPriceMax), [catalogPriceMax])
 
   useEffect(() => {
     if (!filterDrawerOpen) return
@@ -106,41 +115,22 @@ export function AllProductsPage({ search, onSearchChange, onSearchSubmit, wishli
     }
   }, [filterDrawerOpen])
 
-  const visibleProducts = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase()
-    const filtered = catalog.filter((product) => {
-      const searchableText = `${product.name} ${product.category} ${product.flavor} ${product.description}`.toLocaleLowerCase()
-      const matchesSearch = !query || searchableText.includes(query)
-      const matchesCategory = !selectedCategories.length || selectedCategories.includes(product.category)
-      const matchesWeight = !selectedWeights.length || selectedWeights.some((weight) => product.prices[weight] !== undefined)
-      const priceWeights = selectedWeights.length ? selectedWeights : [cardWeights[product.id] ?? '500g']
-      const matchesPrice = priceWeights.some((weight) => product.prices[weight] >= minPrice && product.prices[weight] <= maxPrice)
-      const availability: Availability = product.inStock ? 'in-stock' : 'out-of-stock'
-      const matchesAvailability = !selectedAvailability.length || selectedAvailability.includes(availability)
-      const matchesType = !selectedTypes.length || selectedTypes.some((type) => product.collections.includes(type))
-      return matchesSearch && matchesCategory && matchesWeight && matchesPrice && matchesAvailability && matchesType
+  useEffect(() => {
+    let active = true
+    const controller = new AbortController()
+    filterProducts(catalog, filterOptions, controller.signal).then((filtered) => {
+      if (!active) return
+      setServerFilteredProducts({ key: filterKey, products: filtered })
+      setFilterError('')
+    }).catch((error: unknown) => {
+      if (!active) return
+      setFilterError(error instanceof Error ? error.message : 'Product filters could not be applied.')
     })
-
-    return filtered.sort((a, b) => {
-      const weightA = selectedWeights[0] ?? cardWeights[a.id] ?? '500g'
-      const weightB = selectedWeights[0] ?? cardWeights[b.id] ?? '500g'
-      switch (sortMode) {
-        case 'newest':
-          return b.newestRank - a.newestRank || a.name.localeCompare(b.name)
-        case 'price-low':
-          return a.prices[weightA] - b.prices[weightB] || a.name.localeCompare(b.name)
-        case 'price-high':
-          return b.prices[weightB] - a.prices[weightA] || a.name.localeCompare(b.name)
-        case 'name':
-          return a.name.localeCompare(b.name)
-        case 'best-selling':
-          return (a.bestSellerRank ?? Number.MAX_SAFE_INTEGER) - (b.bestSellerRank ?? Number.MAX_SAFE_INTEGER) || a.name.localeCompare(b.name)
-        case 'featured':
-        default:
-          return (a.featuredRank ?? Number.MAX_SAFE_INTEGER) - (b.featuredRank ?? Number.MAX_SAFE_INTEGER) || a.name.localeCompare(b.name)
-      }
-    })
-  }, [catalog, search, selectedCategories, selectedWeights, selectedAvailability, selectedTypes, minPrice, maxPrice, cardWeights, sortMode])
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [catalog, filterKey, filterOptions])
 
   useEffect(() => {
     setVisibleCount(PRODUCT_BATCH_SIZE)
@@ -183,16 +173,16 @@ export function AllProductsPage({ search, onSearchChange, onSearchSubmit, wishli
     setSelectedAvailability([])
     setSelectedTypes([])
     setMinPrice(0)
-    setMaxPrice(PRICE_MAX)
+    setMaxPrice(catalogPriceMax)
     onSearchChange('')
   }
-  const hasPriceFilter = minPrice > 0 || maxPrice < PRICE_MAX
+  const hasPriceFilter = minPrice > 0 || maxPrice < catalogPriceMax
   const chips = [
     ...selectedCategories.map((value) => ({ key: `category-${value}`, label: value, remove: () => setSelectedCategories((current) => current.filter((entry) => entry !== value)) })),
     ...selectedWeights.map((value) => ({ key: `weight-${value}`, label: value, remove: () => setSelectedWeights((current) => current.filter((entry) => entry !== value)) })),
     ...selectedAvailability.map((value) => ({ key: `availability-${value}`, label: value === 'in-stock' ? 'In Stock' : 'Out of Stock', remove: () => setSelectedAvailability((current) => current.filter((entry) => entry !== value)) })),
     ...selectedTypes.map((value) => ({ key: `type-${value}`, label: productTypes.find((entry) => entry.value === value)?.label ?? value, remove: () => setSelectedTypes((current) => current.filter((entry) => entry !== value)) })),
-    ...(hasPriceFilter ? [{ key: 'price', label: `${money(minPrice)}–${money(maxPrice)}`, remove: () => { setMinPrice(0); setMaxPrice(PRICE_MAX) } }] : []),
+    ...(hasPriceFilter ? [{ key: 'price', label: `${money(minPrice)}–${money(maxPrice)}`, remove: () => { setMinPrice(0); setMaxPrice(catalogPriceMax) } }] : []),
     ...(search.trim() ? [{ key: 'search', label: `Search: ${search.trim()}`, remove: () => onSearchChange('') }] : []),
   ]
   const anyFilters = chips.length > 0
@@ -213,11 +203,11 @@ export function AllProductsPage({ search, onSearchChange, onSearchSubmit, wishli
         <div className="price-inputs">
           <label>Min<input type="number" min={0} max={maxPrice} value={minPrice} onChange={(event) => setMinPrice(Math.max(0, Math.min(Number(event.target.value) || 0, maxPrice)))} /></label>
           <span>to</span>
-          <label>Max<input type="number" min={minPrice} max={PRICE_MAX} value={maxPrice} onChange={(event) => setMaxPrice(Math.min(PRICE_MAX, Math.max(Number(event.target.value) || 0, minPrice)))} /></label>
+          <label>Max<input type="number" min={minPrice} max={catalogPriceMax} value={maxPrice} onChange={(event) => setMaxPrice(Math.min(catalogPriceMax, Math.max(Number(event.target.value) || 0, minPrice)))} /></label>
         </div>
         <div className="range-sliders">
-          <input aria-label="Minimum price range" type="range" min={0} max={PRICE_MAX} value={minPrice} onChange={(event) => setMinPrice(Math.min(Number(event.target.value), maxPrice))} />
-          <input aria-label="Maximum price range" type="range" min={0} max={PRICE_MAX} value={maxPrice} onChange={(event) => setMaxPrice(Math.max(Number(event.target.value), minPrice))} />
+          <input aria-label="Minimum price range" type="range" min={0} max={catalogPriceMax} value={minPrice} onChange={(event) => setMinPrice(Math.min(Number(event.target.value), maxPrice))} />
+          <input aria-label="Maximum price range" type="range" min={0} max={catalogPriceMax} value={maxPrice} onChange={(event) => setMaxPrice(Math.max(Number(event.target.value), minPrice))} />
         </div>
         <small className="filter-help">Price filters use the selected size, or the 500g price by default.</small>
       </fieldset>
@@ -270,6 +260,7 @@ export function AllProductsPage({ search, onSearchChange, onSearchSubmit, wishli
               <ChevronDown size={14} />
             </label>
           </div>
+          {filterError && <p className="form-error" role="status">{filterError}</p>}
           {anyFilters && <div className="selected-filter-row">
             {chips.map((chip) => <button key={chip.key} className="selected-filter-chip" onClick={chip.remove}>{chip.label}<X size={12} /></button>)}
             <button className="clear-all-inline" onClick={clearAllFilters}>Clear all</button>
@@ -317,13 +308,14 @@ type ProductDetailsPageProps = {
 }
 
 export function ProductDetailsPage({ product, wishlist, onAdd, onBuyAt, onToggleWishlist, onOpenDetails, onNavigate }: ProductDetailsPageProps) {
+  const { products, reviews } = useStoreData()
   const [weight, setWeight] = useState<Weight>(() => getAvailableProductWeights(product)[0] ?? WEIGHTS[0])
   const [quantity, setQuantity] = useState(1)
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [imagePreviewOpen, setImagePreviewOpen] = useState(false)
   const [relatedWeights, setRelatedWeights] = useState<Record<string, Weight>>({})
   const [activeInfoTab, setActiveInfoTab] = useState<ProductInfoTab>('overview')
-  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(loadRecentlyViewedProductIds)
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(getInitialRecentlyViewed)
   const [deliveryPin, setDeliveryPin] = useState('')
   const [deliveryPinMessage, setDeliveryPinMessage] = useState('')
   const [deliveryInquiryUrl, setDeliveryInquiryUrl] = useState('')
@@ -337,8 +329,8 @@ export function ProductDetailsPage({ product, wishlist, onAdd, onBuyAt, onToggle
     .filter((entry) => entry.id !== product.id && !entry.isSample)
     .sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category))
     .slice(0, 4)
-  const review = getProductReviewSummary(product.id)
-  const productReviews = getProductReviews(product.id)
+  const review = getProductReviewSummary(product.id, reviews)
+  const productReviews = getProductReviews(product.id, reviews)
   const productTags = product.tags?.filter(Boolean) ?? []
   const recentlyViewedProducts = recentlyViewedIds
     .filter((productId) => productId !== product.id)
@@ -405,13 +397,16 @@ export function ProductDetailsPage({ product, wishlist, onAdd, onBuyAt, onToggle
   }, [productImages.length])
 
   useEffect(() => {
-    const nextIds = [product.id, ...loadRecentlyViewedProductIds().filter((productId) => productId !== product.id)].slice(0, 8)
-    setRecentlyViewedIds(nextIds)
-    try {
-      localStorage.setItem(RECENTLY_VIEWED_STORAGE_KEY, JSON.stringify(nextIds))
-    } catch {
-      setRecentlyViewedIds(loadRecentlyViewedProductIds())
-    }
+    let active = true
+    loadRecentlyViewed().then((viewedIds) => {
+      if (!active) return
+      const nextIds = [product.id, ...viewedIds.filter((productId) => productId !== product.id)].slice(0, 8)
+      setRecentlyViewedIds(nextIds)
+      return saveRecentlyViewed(nextIds)
+    }).catch((error: unknown) => {
+      if (active) console.error('Recently viewed products could not be saved:', error)
+    })
+    return () => { active = false }
   }, [product.id])
 
   useEffect(() => {
@@ -513,7 +508,7 @@ export function ProductDetailsPage({ product, wishlist, onAdd, onBuyAt, onToggle
             <button className="button product-detail-buy-now" disabled={!variant.inStock} onClick={() => onBuyAt(product, weight)}><ShoppingBag size={16} /> Buy Now</button>
           </div>
           <div className="product-detail-trust-row" aria-label="Store and purchase information">
-            <div className="product-detail-trust-badge product-detail-brand-badge"><img src="/sudh-makhana-logo.svg" alt="" /><span>Sudh Makhana</span></div>
+            <div className="product-detail-trust-badge product-detail-brand-badge"><BrandLogo className="brand-logo-trust" variant="icon" /></div>
             <div className="product-detail-trust-badge"><Banknote size={16} aria-hidden="true" /><span>Cash on Delivery</span></div>
             <div className="product-detail-trust-badge is-no-return"><Ban size={16} aria-hidden="true" /><span>No returns</span></div>
           </div>

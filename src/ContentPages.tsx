@@ -1,8 +1,9 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowRight, ChevronDown, CircleHelp, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { BRAND, BRAND_PROFILE, BUSINESS_POLICIES, CONTACT_LINKS, DELIVERY, WEIGHTS } from './config'
-import { products, reviews, type ProductReview } from './products'
+import type { Product, ProductReview } from './products'
 import { CustomerReviewCard } from './ReviewCarousel'
+import { useStoreData } from './api/storeData'
 
 export type Navigate = (path: string) => void
 
@@ -156,6 +157,7 @@ export function FaqPage({ navigate }: { navigate: Navigate }) {
 }
 
 export function ReviewsPage({ navigate }: { navigate: Navigate }) {
+  const { products, reviews } = useStoreData()
   const [rating, setRating] = useState('all')
   const [sort, setSort] = useState<'newest' | 'rating-high' | 'rating-low'>('newest')
   const visibleReviews = useMemo(() => reviews
@@ -165,13 +167,13 @@ export function ReviewsPage({ navigate }: { navigate: Navigate }) {
   return <PageFrame eyebrow="Customer feedback" title="Customer Reviews" lead="Only reviews entered in the store’s review data are shown here." navigate={navigate}>
     {reviews.length ? <>
       <div className="review-controls"><label>Rating <select value={rating} onChange={(event) => setRating(event.target.value)}><option value="all">All ratings</option>{[5, 4, 3, 2, 1].filter((value) => reviews.some((review) => review.rating === value)).map((value) => <option key={value} value={value}>{value} stars</option>)}</select></label><label>Sort <select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}><option value="newest">Configured order</option><option value="rating-high">Highest rating</option><option value="rating-low">Lowest rating</option></select></label></div>
-      <div className="review-page-grid">{visibleReviews.map((review) => <ReviewItem key={`${review.productId}-${review.author}`} review={review} />)}</div>
+      <div className="review-page-grid">{visibleReviews.map((review) => <ReviewItem key={`${review.productId}-${review.author}`} review={review} products={products} />)}</div>
       {!visibleReviews.length && <p className="empty-page-message">No reviews match that rating.</p>}
     </> : <div className="page-empty-state"><CircleHelp size={25} /><h2>No reviews have been added</h2><p>Customer ratings and testimonials will appear here only after genuine review data is provided.</p></div>}
   </PageFrame>
 }
 
-function ReviewItem({ review }: { review: ProductReview }) {
+function ReviewItem({ review, products }: { review: ProductReview; products: Product[] }) {
   const product = products.find((entry) => entry.id === review.productId)
   return <CustomerReviewCard review={review} productName={product?.name} className="review-page-card" />
 }
@@ -270,6 +272,7 @@ export function AccessibilityPage({ navigate }: { navigate: Navigate }) {
 }
 
 export function SitemapPage({ navigate }: { navigate: Navigate }) {
+  const { products } = useStoreData()
   return <PageFrame eyebrow="Browse the website" title="Sitemap" lead="A list of the main pages and configured product details." navigate={navigate}>
     <div className="sitemap-grid"><section><h2>Store pages</h2><ul>{pageRoutes.map(([label, path]) => <li key={path}><PageLink to={path} navigate={navigate}>{label}</PageLink></li>)}</ul></section><section><h2>Products</h2><ul>{products.map((product) => <li key={product.id}><PageLink to={`/products/${encodeURIComponent(product.id)}`} navigate={navigate}>{product.name}</PageLink></li>)}</ul></section></div>
   </PageFrame>

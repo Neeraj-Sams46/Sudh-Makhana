@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { Heart, Plus, ShoppingBag, Star } from 'lucide-react'
 import { WEIGHTS, type Weight } from './config'
-import { getProductReviewSummary, products, type Product } from './products'
+import { getProductReviewSummary, type Product } from './products'
+import { useStoreData } from './api/storeData'
 
 export type ProductCardProps = {
   product: Product
@@ -23,9 +24,10 @@ export type ProductCardProps = {
 const money = (amount: number) => `₹${amount.toLocaleString('en-IN')}`
 
 export function ProductCard({ product, selectedWeight, wishlisted, onWeightChange, onAdd, onToggleWishlist, onOpenDetails, onBuyAt, allowAlternateImage = true, homepageCollection = false, ratingOverlay = false, compactCatalog = false, hideDescription = false, wishlistCard = false }: ProductCardProps) {
+  const { products, reviews } = useStoreData()
   const [showAlternateImage, setShowAlternateImage] = useState(false)
   const imagePointerType = useRef<string | null>(null)
-  const review = getProductReviewSummary(product.id)
+  const review = getProductReviewSummary(product.id, reviews)
   const homepageSampleRating = homepageCollection ? product.homepageSampleRating : undefined
   const price = product.prices[selectedWeight]
   const hasAlternateImage = homepageCollection && allowAlternateImage && Boolean(product.alternateImage)

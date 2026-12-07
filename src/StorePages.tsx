@@ -2,9 +2,10 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowRight, Check, ChevronRight, Heart, MessageCircle, Minus, Plus, ShieldCheck, ShoppingBag, Star } from 'lucide-react'
 import { BRAND, CONTACT_LINKS, DELIVERY, WEIGHTS, type Weight } from './config'
 import { ProductCard } from './ProductCard'
-import { getProductReviewSummary, products, type Product } from './products'
+import { getProductReviewSummary, type Product } from './products'
 import type { CartLine, Customer, CustomerField, CustomerFieldErrors, PaymentMethod, PreparedOrder } from './storeTypes'
 import type { Navigate } from './ContentPages'
+import { useStoreData } from './api/storeData'
 
 const money = (amount: number) => `₹${amount.toLocaleString('en-IN')}`
 
@@ -31,6 +32,7 @@ export type CartPageProps = {
 }
 
 export function CartPage(props: CartPageProps) {
+  const { products, reviews } = useStoreData()
   const { cart, cartCount, subtotal, delivery, discount, appliedCoupon, total, couponInput, couponMessage, onCouponInputChange, onApplyCoupon, onUpdateQuantity, onChangeWeight, onCheckout, onNavigate } = props
   return <PageShell className="cart-page" eyebrow="Your shared shopping bag" title="Your Cart" lead={`${cartCount} ${cartCount === 1 ? 'item' : 'items'} from across the store`}>
     {!cart.length ? <div className="page-empty-state"><span className="empty-cart-icon"><ShoppingBag /></span><h2>Your cart is empty</h2><p>Add a product from any collection; the same cart is used throughout the store.</p><button className="button button-green" onClick={() => onNavigate('/shop')}>Shop Now <ArrowRight size={16} /></button></div> : <div className="cart-page-layout">
@@ -39,7 +41,7 @@ export function CartPage(props: CartPageProps) {
         <section className="cart-page-lines" aria-label="Items in your cart">{cart.map((line) => {
         const product = products.find((entry) => entry.id === line.productId)
         if (!product) return <p className="form-error" key={`${line.productId}-${line.weight}`}>A saved item is no longer available. Remove it before checkout.</p>
-        const review = getProductReviewSummary(product.id)
+        const review = getProductReviewSummary(product.id, reviews)
         const price = product.prices[line.weight]
         const compareAt = product.compareAt?.[line.weight]
         const validCompareAt = typeof compareAt === 'number' && Number.isFinite(compareAt) && compareAt > price ? compareAt : null
@@ -105,6 +107,7 @@ export type CheckoutPageProps = {
 }
 
 export function CheckoutPage({ cart, cartCount, subtotal, delivery, discount, total, customer, fieldErrors, formError, paymentMethod, isPreparing, onSubmit, onFieldChange, onNavigate }: CheckoutPageProps) {
+  const { products } = useStoreData()
   if (!cart.length) return <PageShell className="checkout-page" eyebrow="Checkout" title="Your Cart Is Empty" lead="Add products before entering delivery details."><div className="page-empty-state"><ShoppingBag size={27} /><p>Your cart is empty.</p><button className="button button-green" onClick={() => onNavigate('/shop')}>Browse products <ArrowRight size={16} /></button></div></PageShell>
   const field = (name: Exclude<CustomerField, 'notes'>, label: string, inputProps: { type?: string; autoComplete?: string; inputMode?: 'tel' | 'numeric'; maxLength?: number; rows?: number; full?: boolean } = {}) => (
     <label className={`form-field ${inputProps.full ? 'full-field' : ''} ${fieldErrors[name] ? 'has-error' : ''}`}>{label} *{name === 'address'
@@ -153,6 +156,7 @@ export function OrderInstructionsPage({ order, onNavigate, onOpenWhatsApp }: { o
 }
 
 export function WishlistPage({ wishlist, onAdd, onBuyAt, onToggle, onOpenDetails, onNavigate }: { wishlist: string[]; onAdd: (product: Product, weight: Weight) => void; onBuyAt: (product: Product, weight: Weight) => void; onToggle: (productId: string) => void; onOpenDetails: (productId: string) => void; onNavigate: Navigate }) {
+  const { products } = useStoreData()
   const [selectedWeights, setSelectedWeights] = useState<Record<string, Weight>>({})
   const savedProducts = wishlist.map((id) => products.find((product) => product.id === id)).filter((product): product is Product => Boolean(product))
   return <PageShell eyebrow="Saved for later" title={<><span className="wishlist-title-icon" aria-hidden="true"><Heart size={20} fill="currentColor" /></span>Your Wishlist</>} lead={`${savedProducts.length} ${savedProducts.length === 1 ? 'product' : 'products'} saved · Your wishlist is stored in this browser.`} className="wishlist-page">
